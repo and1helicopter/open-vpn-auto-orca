@@ -1,0 +1,71 @@
+{
+  "manifestVersion": 2,
+  "id": "openvpn-keeper",
+  "name": "OpenVPN keeper",
+  "version": "0.1.0",
+  "description": "Keeps the OpenVPN Connect tunnel up during work hours, or after you connect by hand, and leaves it down after you disconnect by hand.",
+  "engines": {
+    "orca": ">=1.4.248"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "commands": [
+      { "id": "openvpn.toggle", "title": "OpenVPN: Connect / Disconnect" },
+      { "id": "openvpn.connect", "title": "OpenVPN: Connect and keep it up" },
+      { "id": "openvpn.disconnect", "title": "OpenVPN: Disconnect" },
+      { "id": "openvpn.status", "title": "OpenVPN: Status" }
+    ],
+    "statusBarItems": [
+      {
+        "id": "vpn",
+        "text": "VPN",
+        "icon": "globe",
+        "tooltip": "OpenVPN keeper",
+        "command": "openvpn.toggle"
+      }
+    ],
+    "settings": [
+      {
+        "key": "startTime",
+        "title": "Work start",
+        "description": "HH:MM, this computer's time zone. From this time on working days the VPN is brought back whenever it drops.",
+        "type": "string",
+        "default": "09:00"
+      },
+      {
+        "key": "endTime",
+        "title": "Work end",
+        "description": "HH:MM, this computer's time zone. After it the VPN is brought back only if you connected it yourself.",
+        "type": "string",
+        "default": "18:00"
+      },
+      {
+        "key": "workDays",
+        "title": "Working days",
+        "description": "Digits of the working days: 1 is Monday, 7 is Sunday. 12345 is Monday to Friday.",
+        "type": "string",
+        "default": "12345"
+      },
+      {
+        "key": "profile",
+        "title": "Profile",
+        "description": "Id or name of the OpenVPN Connect profile (OpenVPNConnect.exe --list-profiles). Empty: the first profile.",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "key": "connectPath",
+        "title": "OpenVPNConnect.exe path",
+        "type": "string",
+        "default": "C:\\Program Files\\OpenVPN Connect\\OpenVPNConnect.exe"
+      }
+    ]
+  },
+  "capabilities": [
+    { "kind": "storage:own" },
+    { "kind": "settings:own" },
+    { "kind": "notifications:show" }
+  ]
+}
