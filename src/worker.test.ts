@@ -7,13 +7,18 @@ const DOWN = '⏎[Dec 18, 2026, 22:02:17] EVENT: NEED_CREDS ⏎[Dec 18, 2026, 22
 function fake(now: string, log = DOWN) {
   const launched: string[][] = []
   const clock = { now: new Date(now) }
+  const quits: string[][] = []
   main.useSystem({
     readLog: async () => log,
-    run: async () => PROFILES,
+    run: async (_exe, args) => {
+      if (args[0] === '--quit') quits.push(args)
+      return PROFILES
+    },
+    sleep: async () => undefined,
     launch: (_exe, args) => void launched.push(args),
     now: () => clock.now
   })
-  return { launched, clock }
+  return { launched, quits, clock }
 }
 
 const settings = { startTime: '09:00', endTime: '18:00', workDays: '12345', profile: 'backup' }
@@ -27,6 +32,17 @@ test('work hours: a dropped VPN is reconnected with the chosen profile', async (
   assert.deepEqual(host.data().storage.memory, { keep: true, window: '2026-12-21' })
   assert.deepEqual(worker.refusals, [])
   await worker.deactivate()
+})
+
+test('restarts Connect before connecting, but not when the log does not show a disconnect', async () => {
+  for (const [log, expected] of [[DOWN, 1], ['', 0]] as const) {
+    const { launched, quits } = fake('2026-12-21T10:00', log)
+    const worker = await mountWorker(main, { host: mockHost({ settings }) })
+    await worker.command('openvpn.status')
+    assert.equal(launched.length, 1)
+    assert.equal(quits.length, expected)
+    await worker.deactivate()
+  }
 })
 
 test('off hours: nothing happens until you connect, then drops are reconnected', async () => {

@@ -7,6 +7,7 @@ Orca plugin that keeps the OpenVPN Connect (v3, Windows) tunnel up when you need
 - **Disconnect by hand** (status bar click, the `OpenVPN: Disconnect` command, or the Disconnect
   button in OpenVPN Connect): no reconnects until you connect again or the next work day starts.
 - When work hours end, it stops reconnecting but does not disconnect you.
+- Before reconnecting it closes OpenVPN Connect (`--quit`), so a "Connection failed" popup cannot block it.
 - After 5 failed attempts (90 s apart) it stops and shows a notification; connecting by hand resets it.
 
 Status bar `VPN: connected / connecting / off`: a click connects or disconnects; the tooltip shows the
