@@ -35,11 +35,12 @@ Real log orders seen: manual — `CONNECTED, tun destroy, DISCONNECTED`; session
 
 - `--list-profiles` → JSON array `{id, name, ...}` after a blank line (`execFile`, 20 s timeout).
 - `--connect-shortcut=<id>` and `--disconnect-shortcut`: `spawn` detached + `unref`, not awaited.
+- `--quit` closes the running app (and its in-app popups); run before a reconnect, then wait 3 s.
 - Profile setting matches `id` or `name`; empty → first profile.
 
 ## Patterns
 
-- `System` interface (`readLog`, `run`, `launch`, `now`) with `useSystem()` for tests; production is `nodeSystem`.
+- `System` interface (`readLog`, `run`, `launch`, `sleep`, `now`) with `useSystem()` for tests; production is `nodeSystem`.
 - Worker tests drive time by mutating the stub clock and calling `openvpn.status`, which runs a tick.
 - Node APIs are typed by hand in `src/node.d.ts` (plugin ships no `node_modules`).
 - Status bar item `vpn` is updated with `statusBar.update` (text, tone, tooltip) after every tick and command.

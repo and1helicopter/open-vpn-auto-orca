@@ -14,6 +14,7 @@ export interface System {
   run(exe: string, args: string[]): Promise<string>
   /** Starts OpenVPN Connect without waiting: when no instance runs, this one stays as the app. */
   launch(exe: string, args: string[]): void
+  sleep(ms: number): Promise<void>
   now(): Date
 }
 
@@ -39,6 +40,7 @@ const nodeSystem: System = {
     child.on('error', () => undefined)
     child.unref()
   },
+  sleep: (ms) => new Promise((resolve) => void setTimeout(resolve, ms)),
   now: () => new Date()
 }
 
@@ -60,7 +62,7 @@ function message(e: unknown): string {
 }
 
 export default function activate(orca: OrcaWorkerApi): void {
-  let busy = false
+  let running: Promise<void> | null = null
   let prev: VpnState | undefined
   let last: Status = { state: 'disconnected', manual: false }
   let attempts = 0
@@ -96,7 +98,14 @@ export default function activate(orca: OrcaWorkerApi): void {
   }
 
   const connect = async (s: Settings): Promise<void> => {
-    sys.launch(s.connectPath, [`--connect-shortcut=${await profileId(s)}`])
+    const id = await profileId(s)
+    const log = await sys.readLog().catch(() => '')
+    // A "Connection failed" popup blocks new attempts, so restart the app; only when the log proves the tunnel is down.
+    if (log.includes('EVENT: DISCONNECTED') && parseLog(log).state === 'disconnected') {
+      await sys.run(s.connectPath, ['--quit']).catch(() => undefined)
+      await sys.sleep(3_000)
+    }
+    sys.launch(s.connectPath, [`--connect-shortcut=${id}`])
   }
 
   const describe = async (): Promise<{ text: string; tooltip: string }> => {
@@ -120,9 +129,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     await orca.host.call('statusBar.update', { id: 'vpn', text, tooltip, tone }).catch(() => undefined)
   }
 
-  const tick = async (): Promise<void> => {
-    if (busy) return
-    busy = true
+  const runTick = async (): Promise<void> => {
     try {
       const s = await settings()
       const status = parseLog(await sys.readLog().catch(() => ''))
@@ -157,16 +164,17 @@ export default function activate(orca: OrcaWorkerApi): void {
         orca.log(`Connect failed: ${error}`)
       }
     } finally {
-      busy = false
       await refreshStatusBar()
     }
   }
 
+  const tick = (): Promise<void> => (running ??= runTick().finally(() => (running = null)))
+
   const connectNow = async (): Promise<string> => {
     await setKeep(true)
     try {
-      if (last.state === 'disconnected') await connect(await settings())
       lastAttemptAt = sys.now().getTime()
+      if (last.state === 'disconnected') await connect(await settings())
       return 'VPN: connecting, will keep it up'
     } catch (e) {
       error = message(e)
